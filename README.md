@@ -2,18 +2,35 @@
 
 A simple, standalone basketball practice website/PWA. Light background, rounded cards, quiet green accents inspired by Golf Speed Plan; original basketball/JTC artwork. No golf photos, logos, or private data copied.
 
-## One page, five makes, checkboxes
+## Two workouts, five makes, checkboxes
+
+A simple switch at the top chooses the workout. Each workout has its own checklist, saved separately on this device. No counters, live timers, goals form, accounts, or settings maze. Comfortable range, rest and water whenever needed. You can stop without completing the checklist.
+
+### Workout 1: Fundamentals
 
 - Gentle 4½-minute warm-up, with one completion checkbox.
 - Form ladder: **5 total makes** (not consecutive) at 2, 4, 6, 8, 10, and 12 feet, then the court’s marked free throw line. One checkbox per spot.
 - Crossover, double crossover, and in-and-out into layups: **5 each side**, right-hand/right-side and left-hand/left-side defaults.
 - The same three moves into pull-ups: **5 each direction**, with the normal shooting and guide hand.
-- **20 checkboxes total.** No counters, tabs, timers, goals form, accounts, or settings maze.
-- Comfortable range, rest and water whenever needed. You can stop without completing the checklist.
+- **20 checkboxes total.**
 
-Checks are saved only on this device/browser. They reset for a new local calendar day (on reload, focus, or a ten-second check). “Clear today’s checks” needs confirmation. No cloud storage, accounts, emails, DOB, locations, analytics, or third-party embeds. Normal website requests still reach the static hosting provider. Clearing site data removes saved checks. Shared-device users can see them.
+### Workout 2: 45-Min Scorer
 
-Storage key: `jayce-champion-checklist-v1`. One-time migration reads the previous local app’s `jayce-champion-v1` only if its session date is today: old counters ≥5 become checked; all five warm-up movements must have been completed. Old storage is left intact. Corrupt checklist storage is left untouched and a warning is shown; confirmed clearing can recover a fresh checklist.
+A timed 45-minute scoring plan. Minutes are shown on each block; there is no countdown clock.
+
+- Warm-up, 5 min: close form shots (**Make 5**) and stationary ball handling.
+- Catch & shoot, 10 min: spot-ups from the left corner, left wing, top, right wing, and right corner (**Make 5** each). Shot-ready hands; 1-2 step or hop footwork.
+- Catch & drive, 8 min: rip-through to a one-dribble layup, and shot fake then drive, **both sides**.
+- 3 attacking handles, 8 min: hard crossover, between the legs, and in-and-out, each finishing at the rim, **both hands**.
+- 3 pull-up jumpers, 10 min: one-dribble pull-up, crossover pull-up, and hesitation pull-up, **both directions**. No step-back required.
+- Free throws, 4 min: **Make 5**.
+- **24 checkboxes total** (23 Make-5 tasks plus stationary handles).
+
+Crossover and in-and-out cards reuse the existing demonstrations and user-selected Instagram links. Between-the-legs, hesitation, catch-and-drive, and catch-and-shoot tasks use short tips only; no invented videos or links.
+
+Checks are saved only on this device/browser. They reset for a new local calendar day (on reload, focus, or a ten-second check). “Clear today’s checks” needs confirmation and clears only the workout you are viewing. The selected workout is remembered on this device. No cloud storage, accounts, emails, DOB, locations, analytics, or third-party embeds. Normal website requests still reach the static hosting provider. Clearing site data removes saved checks. Shared-device users can see them.
+
+Storage keys: `jayce-champion-checklist-v1` (Fundamentals), `jayce-champion-scorer-checklist-v1` (45-Min Scorer), and `jayce-champion-ui` (selected workout). One-time migration reads the previous local app’s `jayce-champion-v1` only for Fundamentals, and only if its session date is today: old counters ≥5 become checked; all five warm-up movements must have been completed. Old storage is left intact. Corrupt checklist storage is left untouched and a warning is shown; confirmed clearing can recover a fresh checklist.
 
 ## User-selected real-person crossover
 
@@ -57,7 +74,7 @@ npm run preview
 
 Preview URL: **http://localhost:4176/jayce-the-champion/**. If a preview is already running there, reuse it; do not kill unrelated processes. `npm run dev -- --port 4176 --strictPort` is another option.
 
-Build runs strict TypeScript, Vite, then generates the scoped service worker. Tests cover the single-page checklist, fixed five-make wording, left/right coverage, keyboard operation, persistence, safe reset/migration/date rollover/corruption, every GIF/poster/tip mapping, play/pause and reduced motion, media metadata, and service-worker cache/path isolation. Retained legacy-model tests protect the older data model used by migration. `npm audit` checks dependency advisories.
+Build runs strict TypeScript, Vite, then generates the scoped service worker. Tests cover the workout switcher, both checklists, fixed five-make wording, left/right coverage, keyboard operation, independent persistence, safe reset/migration/date rollover/corruption, reused scorer demos and links, every GIF/poster/tip mapping, play/pause and reduced motion, media metadata, and service-worker cache/path isolation. Retained legacy-model tests protect the older data model used by migration. `npm audit` checks dependency advisories.
 
 ## Hosting and offline
 

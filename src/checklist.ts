@@ -1,5 +1,7 @@
-import { dayKey, DATA_KEY, stations } from "./model";
+import { dayKey, DATA_KEY, UI_KEY, stations } from "./model";
+import { isWorkoutId, scorerTaskIds, type WorkoutId } from "./workouts";
 export const CHECKLIST_KEY = "jayce-champion-checklist-v1";
+export const SCORER_CHECKLIST_KEY = "jayce-champion-scorer-checklist-v1";
 export const taskIds = [
   "warmup",
   ...stations.map((_, i) => `s${i}`),
@@ -9,22 +11,33 @@ export const taskIds = [
     ),
   ),
 ];
+export { scorerTaskIds };
 export type Checklist = {
   version: 1;
   date: string;
   checks: Record<string, boolean>;
 };
-export function freshChecklist(date = dayKey()): Checklist {
+export function freshChecklist(
+  date = dayKey(),
+  ids: readonly string[] = taskIds,
+): Checklist {
   return {
     version: 1,
     date,
-    checks: Object.fromEntries(taskIds.map((id) => [id, false])),
+    checks: Object.fromEntries(ids.map((id) => [id, false])),
   };
 }
-export function currentDay(data: Checklist, date = dayKey()): Checklist {
-  return data.date === date ? data : freshChecklist(date);
+export function currentDay(
+  data: Checklist,
+  date = dayKey(),
+  ids: readonly string[] = taskIds,
+): Checklist {
+  return data.date === date ? data : freshChecklist(date, ids);
 }
-export function parseChecklist(raw: string): Checklist {
+export function parseChecklist(
+  raw: string,
+  ids: readonly string[] = taskIds,
+): Checklist {
   const v = JSON.parse(raw);
   if (
     !v ||
@@ -32,38 +45,63 @@ export function parseChecklist(raw: string): Checklist {
     typeof v.date !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(v.date) ||
     !v.checks ||
-    taskIds.some((id) => typeof v.checks[id] !== "boolean")
+    ids.some((id) => typeof v.checks[id] !== "boolean")
   )
     throw Error("Unreadable checklist");
   return {
     version: 1,
     date: v.date,
-    checks: Object.fromEntries(taskIds.map((id) => [id, v.checks[id]])),
+    checks: Object.fromEntries(ids.map((id) => [id, v.checks[id]])),
   };
 }
-export function loadChecklist(): { data: Checklist; blocked: boolean } {
+export function loadChecklist(
+  key = CHECKLIST_KEY,
+  ids: readonly string[] = taskIds,
+): { data: Checklist; blocked: boolean } {
   try {
-    const raw = localStorage.getItem(CHECKLIST_KEY);
-    if (raw) return { data: currentDay(parseChecklist(raw)), blocked: false };
-    const data = freshChecklist();
+    const raw = localStorage.getItem(key);
+    if (raw)
+      return {
+        data: currentDay(parseChecklist(raw, ids), dayKey(), ids),
+        blocked: false,
+      };
+    const data = freshChecklist(dayKey(), ids);
     // One-time migration only: leave old app data intact, and only mark five-make targets met today.
-    try {
-      const old = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
-      if (old?.current?.date === data.date) {
-        for (const id of taskIds) {
-          data.checks[id] =
-            id === "warmup"
-              ? old.current.warmup?.length === 5 &&
-                old.current.warmup.every((x: unknown) => x === true)
-              : typeof old.current.counts?.[id] === "number" &&
-                old.current.counts[id] >= 5;
+    if (key === CHECKLIST_KEY)
+      try {
+        const old = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
+        if (old?.current?.date === data.date) {
+          for (const id of ids) {
+            data.checks[id] =
+              id === "warmup"
+                ? old.current.warmup?.length === 5 &&
+                  old.current.warmup.every((x: unknown) => x === true)
+                : typeof old.current.counts?.[id] === "number" &&
+                  old.current.counts[id] >= 5;
+          }
         }
+      } catch {
+        /* A corrupt old format never blocks a fresh checklist. */
       }
-    } catch {
-      /* A corrupt old format never blocks a fresh checklist. */
-    }
     return { data, blocked: false };
   } catch {
-    return { data: freshChecklist(), blocked: true };
+    return { data: freshChecklist(dayKey(), ids), blocked: true };
+  }
+}
+export function loadWorkout(): WorkoutId {
+  try {
+    const raw = localStorage.getItem(UI_KEY);
+    if (!raw) return "fundamentals";
+    const v = JSON.parse(raw);
+    return isWorkoutId(v?.workout) ? v.workout : "fundamentals";
+  } catch {
+    return "fundamentals";
+  }
+}
+export function saveWorkout(workout: WorkoutId): void {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ workout }));
+  } catch {
+    /* Preference may not last; the workout still works. */
   }
 }

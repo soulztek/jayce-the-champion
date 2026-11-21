@@ -4,17 +4,22 @@ import userEvent from "@testing-library/user-event";
 import App from "../src/App";
 import {
   CHECKLIST_KEY,
+  SCORER_CHECKLIST_KEY,
   freshChecklist,
   parseChecklist,
   currentDay,
+  loadWorkout,
+  saveWorkout,
+  scorerTaskIds,
   taskIds,
 } from "../src/checklist";
-import { DATA_KEY, freshStore, dayKey } from "../src/model";
-it("is one simple page: 20 checkboxes, fixed Make 5, and no tabs, counters, goals or account forms", () => {
+import { DATA_KEY, UI_KEY, freshStore, dayKey } from "../src/model";
+it("opens on the Fundamentals workout: 20 checkboxes, fixed Make 5, and no counters, goals or account forms", () => {
   render(<App />);
   expect(
     screen.getByRole("heading", { level: 1, name: "Jayce The Champion" }),
   ).toBeVisible();
+  expect(screen.getByText("Workout 1: Fundamentals")).toBeVisible();
   expect(screen.getAllByRole("checkbox")).toHaveLength(20);
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
@@ -22,6 +27,13 @@ it("is one simple page: 20 checkboxes, fixed Make 5, and no tabs, counters, goal
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.getAllByText(/Make 5$/)).toHaveLength(19);
   expect(screen.getByLabelText("Warm-up done")).toBeVisible();
+  expect(
+    screen.getByRole("tablist", { name: "Choose a workout" }),
+  ).toBeVisible();
+  expect(screen.getByRole("tab", { name: "Fundamentals" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 it("retains checked tasks on reload", () => {
   const r = render(<App />);
@@ -131,4 +143,125 @@ it("rejects malformed checklist schema and drops unknown fields", () => {
   expect(
     Object.keys(parseChecklist(JSON.stringify({ ...data, extra: "ignore" }))),
   ).not.toContain("extra");
+});
+
+it("switches to the 45-minute scorer plan with timed sections and Make 5 checks", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("tab", { name: "45-Min Scorer" }));
+  expect(screen.getByText("Workout 2: 45-Min Scorer")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "45 minutes. Make 5." }),
+  ).toBeVisible();
+  expect(screen.getByRole("tab", { name: "45-Min Scorer" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(screen.getAllByRole("checkbox")).toHaveLength(24);
+  expect(screen.getAllByText(/Make 5$/)).toHaveLength(23);
+  expect(screen.getByLabelText("Stationary handles done")).toBeVisible();
+  expect(screen.getByText("5 min · easy")).toBeVisible();
+  expect(screen.getAllByText("10 min")).toHaveLength(2);
+  expect(screen.getAllByText("8 min")).toHaveLength(2);
+  expect(screen.getByRole("heading", { name: "Catch & shoot" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Catch & drive" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "3 attacking handles" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "3 pull-up jumpers" }),
+  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Free throws" })).toBeVisible();
+  expect(screen.getByLabelText("Left corner · Make 5")).toBeVisible();
+  expect(
+    screen.getByLabelText("Shot fake and drive, left · Make 5"),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Between the legs" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Hesitation pull-up" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Free throws · Make 5")).toBeVisible();
+  expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+});
+it("keeps Fundamentals and 45-Min Scorer checks independent and remembers the selected workout", () => {
+  const r = render(<App />);
+  fireEvent.click(screen.getByLabelText("2 feet · Make 5"));
+  fireEvent.click(screen.getByRole("tab", { name: "45-Min Scorer" }));
+  fireEvent.click(screen.getByLabelText("Left corner · Make 5"));
+  expect(screen.getByText("1 / 24 checked")).toBeVisible();
+  r.unmount();
+  render(<App />);
+  expect(screen.getByRole("tab", { name: "45-Min Scorer" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(screen.getByLabelText("Left corner · Make 5")).toBeChecked();
+  fireEvent.click(screen.getByRole("tab", { name: "Fundamentals" }));
+  expect(screen.getByLabelText("2 feet · Make 5")).toBeChecked();
+  expect(screen.getByLabelText("Warm-up done")).not.toBeChecked();
+  expect(parseChecklist(localStorage.getItem(CHECKLIST_KEY)!).checks.s0).toBe(
+    true,
+  );
+  expect(
+    parseChecklist(localStorage.getItem(SCORER_CHECKLIST_KEY)!, scorerTaskIds)
+      .checks["scorer-spot-left-corner"],
+  ).toBe(true);
+});
+it("clears only the active workout and leaves the other checklist and golf data alone", () => {
+  localStorage.setItem("golf-speed-plan", "keep");
+  render(<App />);
+  fireEvent.click(screen.getByLabelText("Warm-up done"));
+  fireEvent.click(screen.getByRole("tab", { name: "45-Min Scorer" }));
+  fireEvent.click(screen.getByLabelText("Free throws · Make 5"));
+  fireEvent.click(screen.getByRole("button", { name: "Clear today’s checks" }));
+  expect(screen.getByLabelText("Free throws · Make 5")).not.toBeChecked();
+  fireEvent.click(screen.getByRole("tab", { name: "Fundamentals" }));
+  expect(screen.getByLabelText("Warm-up done")).toBeChecked();
+  expect(localStorage.getItem("golf-speed-plan")).toBe("keep");
+});
+it("gives the scorer plan a fresh local-date checklist after midnight", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 10, 8, 23, 59, 58));
+  render(<App />);
+  fireEvent.click(screen.getByRole("tab", { name: "45-Min Scorer" }));
+  fireEvent.click(screen.getByLabelText("Close form shots · Make 5"));
+  act(() => vi.advanceTimersByTime(10000));
+  expect(screen.getByLabelText("Close form shots · Make 5")).not.toBeChecked();
+  expect(
+    parseChecklist(localStorage.getItem(SCORER_CHECKLIST_KEY)!, scorerTaskIds)
+      .date,
+  ).toBe("2026-11-09");
+});
+it("reuses crossover and in-and-out demos on the scorer plan, without inventing links", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("tab", { name: "45-Min Scorer" }));
+  expect(screen.getByText("Show crossover attack demos & tips")).toBeVisible();
+  expect(screen.getByText("Show in-and-out attack demos & tips")).toBeVisible();
+  expect(screen.getByText("Show crossover pull-up demos & tips")).toBeVisible();
+  expect(screen.queryByText(/Between the legs demos/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/Hesitation pull-up demos/),
+  ).not.toBeInTheDocument();
+  const hrefs = [
+    ...new Set(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ),
+  ].sort();
+  expect(hrefs).toEqual(
+    [
+      "https://www.ballerbootcamp.com/",
+      "https://www.instagram.com/reel/DfXl-WPxtbo/",
+      "https://www.instagram.com/reel/DffZtFzRdxu/",
+    ].sort(),
+  );
+  expect(
+    screen.queryByRole("link", { name: "Watch double-crossover example ↗" }),
+  ).not.toBeInTheDocument();
+});
+it("stores the selected workout and falls back to Fundamentals if the preference is unreadable", () => {
+  saveWorkout("scorer");
+  expect(loadWorkout()).toBe("scorer");
+  localStorage.setItem(UI_KEY, "bad");
+  expect(loadWorkout()).toBe("fundamentals");
 });
