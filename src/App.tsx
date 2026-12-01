@@ -15,6 +15,7 @@ import {
 } from "./workouts";
 import { useChecklist } from "./useChecklist";
 import DrillDemo from "./DrillDemo";
+import TrackerView from "./TrackerView";
 const moveIds = ["crossover", "double-crossover", "in-and-out"];
 const warmupIds = ["march", "lateral", "ankle", "squat", "dribble"];
 function Task({
@@ -361,7 +362,7 @@ export default function App() {
           role="tablist"
           aria-label="Choose a workout"
         >
-          {(["fundamentals", "scorer"] as const).map((id) => (
+          {(["fundamentals", "scorer", "tracker"] as const).map((id) => (
             <button
               key={id}
               type="button"
@@ -377,7 +378,13 @@ export default function App() {
         </div>
       </header>
       <main>
-        {workout === "fundamentals" ? <FundamentalsView /> : <ScorerView />}
+        {workout === "fundamentals" ? (
+          <FundamentalsView />
+        ) : workout === "scorer" ? (
+          <ScorerView />
+        ) : (
+          <TrackerView />
+        )}
       </main>
     </>
   );

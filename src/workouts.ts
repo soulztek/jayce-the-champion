@@ -1,4 +1,4 @@
-export const workoutIds = ["fundamentals", "scorer"] as const;
+export const workoutIds = ["fundamentals", "scorer", "tracker"] as const;
 export type WorkoutId = (typeof workoutIds)[number];
 export const workoutMeta: Record<
   WorkoutId,
@@ -11,6 +11,10 @@ export const workoutMeta: Record<
   scorer: {
     label: "45-Min Scorer",
     subtitle: "Workout 2: 45-Min Scorer",
+  },
+  tracker: {
+    label: "Assessments",
+    subtitle: "Assessments: Shots & Speed",
   },
 };
 export type ScorerTask = {
@@ -252,5 +256,5 @@ export const scorerMinutes = scorerSections.reduce(
   0,
 );
 export function isWorkoutId(value: unknown): value is WorkoutId {
-  return value === "fundamentals" || value === "scorer";
+  return value === "fundamentals" || value === "scorer" || value === "tracker";
 }

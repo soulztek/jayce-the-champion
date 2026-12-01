@@ -32,6 +32,19 @@ Checks are saved only on this device/browser. They reset for a new local calenda
 
 Storage keys: `jayce-champion-checklist-v1` (Fundamentals), `jayce-champion-scorer-checklist-v1` (45-Min Scorer), and `jayce-champion-ui` (selected workout). One-time migration reads the previous local app’s `jayce-champion-v1` only for Fundamentals, and only if its session date is today: old counters ≥5 become checked; all five warm-up movements must have been completed. Old storage is left intact. Corrupt checklist storage is left untouched and a warning is shown; confirmed clearing can recover a fresh checklist.
 
+## Assessments tab (shots & speed)
+
+A third tab, **Assessments**, logs dated shooting and sprint check-ins. Everything stays in `localStorage` (`jayce-champion-tracker-v1`), separate from the workout checklists. No accounts, analytics or network calls.
+
+- **Date** (defaults to today, editable; no future dates).
+- **11 spots, each 0–10 and optional:** left corner 3, right corner 3, free throw line, left elbow, right elbow, top of the key, left mid-range corner, right mid-range corner, layup right, layup left, middle floater. Type a number (clamped to whole 0–10) or use the – / + steppers.
+- **2 sprint times in seconds, optional:** full court and suicide (positive numbers, up to 999, two decimals).
+- **Stopwatch:** Start / Stop (resumes) / Reset, based on elapsed `performance.now()` math so throttled timers stay accurate. After stopping, “Use for Full Court” or “Use for Suicide” fills the field with one-decimal seconds. Manual typing still works.
+- **Personal bests** once something is saved: best day % (needs 3+ spots), best single spot, fastest full court, fastest suicide.
+- **Calendar:** monthly view, dots on days with entries; tap a day to open its entries or start logging for that date.
+- **Compare:** pick any two saved practices (defaults to the two most recent). Every spot shows `6/10 → 8/10 (+2)`, total made and percentage, and sprint times such as `34.2s → 31.8s (−2.4s faster)`.
+- **History:** newest first, with total (`74 / 110 (67%)`), sprint times, an expandable 11-spot breakdown, Edit and Delete (with confirmation).
+
 ## User-selected real-person crossover
 
 Crossover cards now share the user's supplied real-person clip: the first **0–3 seconds**, right-to-left crossover into a drive, at native **480×270**. The 3-second GIF has 45 frames (15 fps), a static poster, and unchanged full framing: BallerBootCamp.com, makeagif.com, and shirt marks remain. No crop, mirroring, watermark removal, or synthesized motion. The private upload stays outside the repo; only the selected derivatives are published.
